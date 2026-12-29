@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	repository  = "Sharkboy-j/r8152"
+	repository  = "Sharkboy-j/UsbLan-r8152"
 	packageDir  = "/var/packages/USBLan"
 	maxManifest = 64 << 10
 	maxBundle   = 192 << 10
@@ -122,7 +122,7 @@ func verifySignature(tag string, manifest, proof []byte) error {
 		return err
 	}
 	// Числовые ID защищают от повторной регистрации того же имени на GitHub.
-	identity.SourceRepositoryIdentifier = "1501889861"
+	identity.SourceRepositoryIdentifier = "1516897395"
 	identity.SourceRepositoryOwnerIdentifier = "13855710"
 	identity.BuildTrigger = "push"
 	var signed bundle.Bundle

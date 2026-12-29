@@ -67,7 +67,7 @@ jobs:
           cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS
           cosign verify-blob --bundle SHA256SUMS.sigstore.json \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-            --certificate-identity "https://github.com/Sharkboy-j/r8152/.github/workflows/release.yml@refs/tags/$GITHUB_REF_NAME" \
+            --certificate-identity "https://github.com/Sharkboy-j/UsbLan-r8152/.github/workflows/release.yml@refs/tags/$GITHUB_REF_NAME" \
             SHA256SUMS
       - id: signature
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -112,5 +112,5 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" USBLan-*.spk \
             SHA256SUMS SHA256SUMS.sigstore.json \
-            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --notes "For upgrades from 2.0.0-19 or earlier, install the SPK manually and run sudo /var/packages/USBLan/scripts/activate once to switch to the new signed update channel." \
             --title "USB LAN $GITHUB_REF_NAME"
