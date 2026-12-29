@@ -8,6 +8,7 @@ manifest=$package/scripts/system.sha256
 [ "$(id -u)" = 0 ] || { echo "Run with sudo." >&2; exit 1; }
 "$package/scripts/preinst"
 if [ "${1:-}" = remove ]; then
+    "$package/scripts/enable-updates" --disable
     if [ -f "$system/usblan.service" ]; then
         systemctl stop usblan.service
         systemctl disable usblan.service
@@ -18,7 +19,7 @@ if [ "${1:-}" = remove ]; then
     rmdir "$root" 2>/dev/null || true
     exit 0
 fi
-[ "$#" = 0 ]
+[ "$#" = 0 ] || [ "$1" = service-only ]
 id usblan >/dev/null
 [ "$(stat -c %u "$manifest")" = 0 ]
 install -d -m 700 -o root -g root /usr/local/etc/usblan "$root"
@@ -36,3 +37,6 @@ if ! systemctl is-active --quiet pkgctl-USBLan.service; then
 fi
 systemctl restart usblan.service
 systemctl is-active usblan.service
+if [ "$#" = 0 ]; then
+    "$package/scripts/enable-updates"
+fi

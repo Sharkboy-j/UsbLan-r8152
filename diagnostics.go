@@ -50,7 +50,7 @@ func prepareRequestLog() error {
 }
 
 // Записи попадают в заголовок CGI, поэтому разрешены только известные этапы и числа.
-var logLine = regexp.MustCompile(`^[0-9]{1,15},(status|stats|monitor|enable|apply|confirm|rollback|forget),(ok|adapter|service-error|encode|(connect|send|receive)-(timeout|denied|missing|refused|closed|failed))(,-?[0-9]{1,12}){9}$`)
+var logLine = regexp.MustCompile(`^[0-9]{1,15},(status|stats|monitor|enable|apply|confirm|rollback|forget|update-check|update-install|update-status),(ok|adapter|service-error|encode|(connect|send|receive)-(timeout|denied|missing|refused|closed|failed))(,-?[0-9]{1,12}){9}$`)
 
 func recentRequests(add string) string {
 	file, err := os.OpenFile(requestLog, os.O_RDWR, 0)
@@ -115,7 +115,7 @@ func writeCGIReply() {
 	if err != nil {
 		log.Printf("Could not write USB LAN response: %s", traceFailure(err))
 	}
-	if trace.action == "unknown" || trace.action == "diagnostics" || ((trace.action == "stats" || trace.action == "monitor") && trace.stage == "ok" && err == nil) {
+	if trace.action == "unknown" || trace.action == "diagnostics" || ((trace.action == "update-status" || trace.action == "stats" || trace.action == "monitor") && trace.stage == "ok" && err == nil) {
 		return
 	}
 	written := n - len(headers)

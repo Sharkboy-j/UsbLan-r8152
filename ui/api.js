@@ -15,6 +15,7 @@ function dsmToken(){
 
 function validReply(action,result){
     if(typeof result?.Error==='string' && result.Error)return true;
+    if(action.startsWith('update-'))return typeof result?.Update?.State==='string';
     if(action==='diagnostics')return result?.State===null && result.Error==='';
     const snapshot=result?.State;
     if(action==='monitor')return snapshot?.Monitor!=null;
@@ -27,7 +28,7 @@ function traceLine(line,stored=false){
     const [stamp,operation,stage,...times]=line.split(',');
     if(/^\d{1,15}$/.test(stamp)===false || times.length!==(stored?9:7) ||
         times.some(n=>/^(?:-1|\d{1,12})$/.test(n)===false))return null;
-    if(['unknown','status','monitor','stats','enable','apply','rollback','confirm','forget','diagnostics'].includes(operation)===false)return null;
+    if(['unknown','status','monitor','stats','enable','apply','rollback','confirm','forget','diagnostics','update-check','update-install','update-status'].includes(operation)===false)return null;
     if(/^(?:ok|privileges|request|auth(?:-(?:no-cookie|timeout|exit|missing|denied|failed|closed|refused|empty|format|groups|not-admin))?|decode|adapter|service-error|encode|(?:connect|send|receive)-(?:timeout|denied|missing|refused|closed|failed))$/.test(stage)===false)return null;
     return line;
 }

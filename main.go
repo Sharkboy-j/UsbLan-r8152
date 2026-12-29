@@ -29,6 +29,7 @@ type request struct {
 	Index   string
 }
 type reply struct {
+	Update    json.RawMessage `json:",omitempty"`
 	State     *status
 	Error     string
 	HandlerMS *int64 `json:",omitempty"`
@@ -474,6 +475,22 @@ func gateway(trace *requestTrace) reply {
 		return reply{Error: "Check the settings format."}
 	}
 	switch r.Action {
+	case "update-check", "update-install", "update-status":
+		trace.action, trace.stage = r.Action, "ok"
+		args := []string{strings.TrimPrefix(r.Action, "update-")}
+		if r.Action == "update-install" {
+			args = append(args, r.Changes["version"])
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 42*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, "/var/packages/USBLan/target/bin/updater", args...)
+		cmd.Env = []string{"PATH=/usr/bin:/bin", "HOME=/var/packages/USBLan/var"}
+		output, err := cmd.Output()
+		if err != nil || json.Valid(output) == false {
+			trace.stage = "service-error"
+			return reply{Error: "Update service unavailable."}
+		}
+		return reply{Update: output}
 	case "diagnostics":
 		trace.action, trace.stage = "diagnostics", "ok"
 		return reply{Recent: recentRequests("")}

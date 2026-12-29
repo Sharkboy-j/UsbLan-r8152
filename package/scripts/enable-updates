@@ -1,0 +1,66 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/syno/bin:/usr/syno/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+package=$(cd "$(dirname "$0")/.." && pwd -P)
+helper=/usr/local/lib/usblan-updates
+units=/etc/systemd/system
+socket=usblan-update.socket
+service=usblan-update@.service
+[ "$(id -u)" = 0 ]
+if [[ ${1:-} == --disable ]]; then
+    [ -f "$units/$socket" ] || exit 0
+    systemctl stop "$socket"
+    systemctl disable "$socket"
+    rm -f "$units/$socket" "$units/$service" /run/usblan-update.json
+    systemctl daemon-reload
+    rm -f "$helper/updater"
+    rmdir "$helper"
+    exit 0
+fi
+[ "$#" = 0 ]
+
+# Запускаем от root только отдельную копию, сверенную с манифестом из scripts.
+for path in "$package" "$package/scripts" "$package/scripts/updater.sha256" /usr/local/lib; do
+    [ "$(stat -c %u "$path")" = 0 ]
+done
+stage=$(mktemp -d /usr/local/lib/.usblan-updates.XXXXXXXX)
+trap 'rm -f "$stage/updater" "$stage/$socket" "$stage/$service"; rmdir "$stage"' EXIT
+install -m 700 "$package/target/bin/updater" "$stage/updater"
+(cd "$stage" && sha256sum -c "$package/scripts/updater.sha256")
+cat > "$stage/$socket" <<'SOCKET'
+[Unit]
+Description=USB LAN signed updates
+
+[Socket]
+ListenStream=/run/usblan-update.sock
+SocketUser=root
+SocketGroup=usblan
+SocketMode=0660
+Accept=yes
+MaxConnections=1
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target
+SOCKET
+cat > "$stage/$service" <<'SERVICE'
+[Unit]
+Description=Install a signed USB LAN update
+ConditionPathExists=/var/packages/USBLan/INFO
+
+[Service]
+Type=oneshot
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+ExecStart=/usr/local/lib/usblan-updates/updater apply
+TimeoutStartSec=6min
+SERVICE
+
+install -d -m 700 -o root -g root "$helper"
+mv -fT "$stage/updater" "$helper/updater"
+install -m 644 "$stage/$socket" "$stage/$service" "$units/"
+systemctl daemon-reload
+systemctl enable "$socket"
+systemctl restart "$socket"
+systemctl is-active "$socket"

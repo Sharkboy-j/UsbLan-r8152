@@ -30,7 +30,7 @@ def archive(files, mode="w"):
             entry = tarfile.TarInfo(name)
             entry.uname = entry.gname = "root"
             entry.size = len(content)
-            executable = name == "ui/api.cgi" or (name.startswith("scripts/") and "." not in name)
+            executable = name in {"ui/api.cgi", "bin/updater"} or (name.startswith("scripts/") and "." not in name)
             entry.mode = 0o755 if executable else 0o644
             tar.addfile(entry, BytesIO(content))
     return buffer.getvalue()
@@ -41,13 +41,15 @@ def build(target):
     subprocess.run(["./build.sh", cpu], check=True)
     binary = Path("bin", cpu, "api.cgi").read_bytes()
     unit = Path("service/usblan.service").read_bytes()
-    ui = {"ui/api.cgi": binary}
+    updater = Path("bin", cpu, "updater").read_bytes()
+    ui = {"ui/api.cgi": binary, "bin/updater": updater}
     for path in Path("ui").rglob("*"):
         if path.is_file() and (path.name == "config" or path.suffix in {".js", ".css", ".html", ".png"}):
             content = path.read_bytes()
             ui[str(path)] = content if path.suffix == ".png" else content.replace(b"@VERSION@", version.encode())
     files = {str(p.relative_to("package")): p.read_bytes() for p in Path("package").glob("*/*")
              if p.is_file() and not p.name.startswith(".")}
+    files["scripts/updater.sha256"] = f"{sha256(updater).hexdigest()}  updater\n".encode()
     files["scripts/usblan.service"] = unit
     files["scripts/system.sha256"] = (f"{sha256(binary).hexdigest()}  usblan\n"
                                       f"{sha256(unit).hexdigest()}  usblan.service\n").encode()

@@ -114,3 +114,10 @@
 #usb-lan-root .events th:first-child{width:100px}
 #usb-lan-root .events th:nth-child(2){width:60px}
 }
+#usb-lan-root.embedded #checkUpdates{display:none}
+#usb-lan-root #checkUpdates{font-size:12px;padding:0 4px;min-width:0}
+#usb-lan-root #updateNotice{display:flex;gap:12px;align-items:center;margin-bottom:12px;padding:10px 12px;background:#edf6ff;border-radius:5px}
+#usb-lan-root #updateNotice.warning{background:#fff4e5}
+#usb-lan-root #updateNotice>div{flex:1;overflow-wrap:anywhere}
+#usb-lan-root #updateNotice a{color:var(--blue)}
+#usb-lan-root #dismissUpdate{min-width:0;font-size:18px}

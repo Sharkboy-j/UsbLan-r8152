@@ -17,6 +17,23 @@ function interfaceLocale(){
 const locale=interfaceLocale();
 document.documentElement.lang=locale;
 const russian={
+    "Enable updates over SSH": "Включите обновления по SSH",
+    "Update rejected. The release signature or package could not be verified.": "Обновление отклонено. Не удалось проверить подпись релиза или пакет.",
+    "Installation failed. Check Package Center.": "Установка не удалась. Проверьте Центр пакетов.",
+    "Could not check for updates. Try again later.": "Не удалось проверить обновления. Попробуйте позже.",
+    "Updating USB LAN\u2026": "Обновление USB LAN…",
+    "Check the installed version in Package Center.": "Проверьте установленную версию в Центре пакетов.",
+    "Checking for updates\u2026": "Проверка обновлений…",
+    "USB LAN update available": "Доступно обновление USB LAN",
+    "USB LAN will restart. The driver will keep running.": "USB LAN перезапустится. Драйвер продолжит работу.",
+    "USB LAN is up to date.": "Установлена последняя версия USB LAN.",
+    "Run activation again over SSH": "Повторите активацию по SSH",
+    "Save or revert adapter changes first.": "Сначала сохраните или отмените изменения адаптера.",
+    "Check for updates": "Проверить обновления",
+    "Install update": "Установить обновление",
+    "Releases": "Релизы",
+    "Dismiss": "Закрыть",
+
     "Connection": "Подключение",
     "Power": "Питание",
     "Performance": "Производительность",

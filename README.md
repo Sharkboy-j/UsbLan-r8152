@@ -10,7 +10,7 @@ If the adapter remains disabled after USB reconnection, refresh the window and s
 
 1. Install the [official r8152 driver](https://github.com/bb-qq/r8152) and confirm that DSM sees the adapter. USB LAN contains no driver.
 2. Download the [latest USB LAN release](https://github.com/Sharkboy-j/r8152/releases/latest) for your platform. In Package Center, select **Manual Install** and choose the USB LAN SPK for your NAS platform.
-3. After each installation or update, run `sudo /var/packages/USBLan/scripts/activate` over SSH. This installs the verified settings service and links its lifecycle to the USB LAN package.
+3. After each manual installation or manual update, run `sudo /var/packages/USBLan/scripts/activate` over SSH. This installs the verified settings service and links its lifecycle to the USB LAN package.
 4. Open **USB LAN** from the DSM main menu as an administrator.
 
 Before uninstalling, run `sudo /var/packages/USBLan/scripts/activate remove`. This removes the service and leaves saved settings and the driver in place.
@@ -50,6 +50,16 @@ The report includes the package version, HTTP details, timings and byte counts f
 
 A possible TX stall is logged after ten seconds of outstanding USB transfers without completions, Linux TX activity without an increase in the Realtek TX packet counter, or failed IPv4 gateway ARP resolution following TX activity. These are local indicators. They cannot prove that frames reached the switch. Monitoring sends no probes and never resets an interface. The **Statistics** tab shows hardware RX and TX errors separately from Linux counters.
 
+## Signed updates
+
+Install 2.0.0-19 or later manually once and run the activation command above. Open the standalone USB LAN window to check GitHub Releases. Checks repeat every six hours while the window is open. Click the version in the footer to check immediately. Select **Install update** to confirm a specific version. Only USB LAN restarts. Save or revert pending changes first.
+
+The updater accepts newer stable releases for the installed DSM platform only. It verifies the Sigstore signature on `SHA256SUMS`, the SPK digest and the package metadata. The signature is external to the SPK. Unsigned releases cannot be installed by the updater. If the installer is disabled, run `sudo /var/packages/USBLan/scripts/enable-updates`. To disable it, append `--disable`. Manual installation and activation are required to replace the trusted installer itself.
+
 ## Build
 
-Use Go 1.20 or newer, Bash and Python 3.9+ with LZMA support. Run `python3 package.py` for all 29 DSM 7.4 platforms or `python3 package.py r1000 geminilake` for selected platforms. The build compiles one static executable per CPU architecture in parallel and writes platform-specific packages to `dist/<version>/`. No Synology kernel SDK is required.
+Use Go 1.25.8 or newer, Bash and Python 3.9+ with LZMA support. Run `python3 package.py` for all 29 DSM 7.4 platforms or `python3 package.py r1000 geminilake` for selected platforms. The build compiles one static executable per CPU architecture in parallel and writes platform-specific packages to `dist/<version>/`. No Synology kernel SDK is required.
+
+### Publishing
+
+Set a higher build number in `package/INFO` and push a matching tag such as `v2.0.0-19`. The release workflow builds all 29 packages, signs the checksum manifest with Sigstore using GitHub Actions OIDC, verifies it with the packaged updater and publishes the SPKs, `SHA256SUMS` and `SHA256SUMS.sigstore.json`. Local builds are unsigned.

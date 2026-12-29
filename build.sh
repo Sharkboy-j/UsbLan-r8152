@@ -11,3 +11,4 @@ if [ -z "${USBLAN_GO:-}" ] && [ -x /usr/local/go/bin/go ]; then
     go=/usr/local/go/bin/go
 fi
 "$go" build -buildvcs=false -trimpath -ldflags "-s -w" -o "bin/$GOARCH/api.cgi" .
+(cd updater && "$go" build -buildvcs=false -trimpath -ldflags "-s -w" -o "../bin/$GOARCH/updater" .)

@@ -1,0 +1,116 @@
+name: Release SPK
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+-[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.event.deleted == false
+    runs-on: ubuntu-latest
+    outputs:
+      packages: ${{ steps.packages.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 'stable'
+      - name: Build SPKs for all DSM platforms
+        run: |
+          version=$(sed -n 's/^version="\(.*\)"/\1/p' package/INFO)
+          [[ "$GITHUB_REF_NAME" == "v$version" ]]
+          python3 package.py
+          mv "dist/$version" dist/release
+          cd dist/release
+          export LC_ALL=C
+          packages=(USBLan-*.spk)
+          [[ ${#packages[@]} == 29 ]]
+          sha256sum USBLan-*.spk > SHA256SUMS
+      - id: packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: usblan
+          compression-level: 0
+          retention-days: 1
+          path: |
+            dist/release/USBLan-*.spk
+            dist/release/SHA256SUMS
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    outputs:
+      signature: ${{ steps.signature.outputs.artifact-id }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.packages }}
+          merge-multiple: true
+      - name: Verify the complete package set and individual checksums
+        shell: bash
+        env:
+          LC_ALL: C
+        run: |
+          sha256sum USBLan-*.spk | diff -u SHA256SUMS -
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign and verify the checksum manifest with Sigstore
+        run: |
+          cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS
+          cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "https://github.com/Sharkboy-j/r8152/.github/workflows/release.yml@refs/tags/$GITHUB_REF_NAME" \
+            SHA256SUMS
+      - id: signature
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: usblan-signature
+          retention-days: 1
+          path: SHA256SUMS.sigstore.json
+          if-no-files-found: error
+
+  # Бинарник из пакета запускается отдельно от заданий с правами подписи и публикации.
+  verify:
+    needs: [build, sign]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.packages }},${{ needs.sign.outputs.signature }}
+          merge-multiple: true
+      - name: Verify the signature with the packaged Linux amd64 updater
+        shell: bash
+        run: |
+          packages=(USBLan-r1000-*.spk)
+          [[ ${#packages[@]} == 1 ]]
+          tar -xOf "${packages[0]}" package.tgz | tar -xJOf - bin/updater > "$RUNNER_TEMP/updater"
+          chmod 700 "$RUNNER_TEMP/updater"
+          "$RUNNER_TEMP/updater" verify "$GITHUB_REF_NAME" SHA256SUMS SHA256SUMS.sigstore.json
+
+  publish:
+    needs: [build, sign, verify]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.packages }},${{ needs.sign.outputs.signature }}
+          merge-multiple: true
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" USBLan-*.spk \
+            SHA256SUMS SHA256SUMS.sigstore.json \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
+            --title "USB LAN $GITHUB_REF_NAME"
