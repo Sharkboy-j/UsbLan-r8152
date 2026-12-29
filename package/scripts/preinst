@@ -1,0 +1,6 @@
+#!/bin/sh
+if grep -q 'SYNO.SDS.USBLan' /var/packages/r8152/INFO 2>/dev/null || [ -e /etc/systemd/system/usblan-driver.service ]; then
+    echo "Replace the combined driver and app with the official r8152 driver first." >&2
+    exit 1
+fi
+exit 0

@@ -1,10 +1,13 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")"
-toolkit=$(cd ../.. && pwd)
-if [ ! -x "$toolkit/pkgscripts-ng/PkgCreate.py" ] || [ "$PWD" != "$toolkit/source/r8152" ]; then
-    echo "Place the project in <toolkit>/source/r8152 and install pkgscripts-ng in <toolkit>." >&2
-    exit 1
+export CGO_ENABLED=0 GOOS=linux GOARCH="${1:?Missing target architecture}" GOWORK=off
+if [ "$GOARCH" = arm ]; then
+    export GOARM=7
 fi
-cd "$toolkit/pkgscripts-ng"
-exec ./PkgCreate.py "$@" r8152
+unset GOROOT
+go="${USBLAN_GO:-go}"
+if [ -z "${USBLAN_GO:-}" ] && [ -x /usr/local/go/bin/go ]; then
+    go=/usr/local/go/bin/go
+fi
+"$go" build -buildvcs=false -trimpath -ldflags "-s -w" -o "bin/$GOARCH/api.cgi" .

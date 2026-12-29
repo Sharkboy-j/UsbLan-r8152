@@ -1,7 +1,5 @@
-# autogen
-SynoBuildConf/depends
-conf/privilege
-
 /dist/
-/usblan/.factory-mac
-/usblan/bin/
+/bin/
+.factory-mac
+.DS_Store
+/ARCHITECTURE.md

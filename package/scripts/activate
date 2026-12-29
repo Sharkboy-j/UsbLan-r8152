@@ -1,0 +1,38 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/syno/bin:/usr/syno/sbin:/usr/sbin:/usr/bin:/sbin:/bin
+package=/var/packages/USBLan
+system=/etc/systemd/system
+root=/usr/local/lib/usblan
+manifest=$package/scripts/system.sha256
+[ "$(id -u)" = 0 ] || { echo "Run with sudo." >&2; exit 1; }
+"$package/scripts/preinst"
+if [ "${1:-}" = remove ]; then
+    if [ -f "$system/usblan.service" ]; then
+        systemctl stop usblan.service
+        systemctl disable usblan.service
+        rm -f "$system/usblan.service"
+        systemctl daemon-reload
+    fi
+    rm -f "$root/usblan" "$root/usblan.service"
+    rmdir "$root" 2>/dev/null || true
+    exit 0
+fi
+[ "$#" = 0 ]
+id usblan >/dev/null
+[ "$(stat -c %u "$manifest")" = 0 ]
+install -d -m 700 -o root -g root /usr/local/etc/usblan "$root"
+stage=$(mktemp -d "$root/stage.XXXXXXXX")
+trap 'rm -rf "$stage"' EXIT
+install -m 755 -o root -g root "$package/target/ui/api.cgi" "$stage/usblan"
+install -m 644 -o root -g root "$package/scripts/usblan.service" "$stage/usblan.service"
+(cd "$stage" && sha256sum -c "$manifest")
+mv -f "$stage/usblan" "$stage/usblan.service" "$root/"
+install -m 644 -o root -g root "$root/usblan.service" "$system/"
+systemctl daemon-reload
+systemctl enable usblan.service
+if ! systemctl is-active --quiet pkgctl-USBLan.service; then
+    synopkg start USBLan
+fi
+systemctl restart usblan.service
+systemctl is-active usblan.service
