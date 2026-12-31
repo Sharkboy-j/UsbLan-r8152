@@ -1,5 +1,5 @@
 package="USBLan"
-version="2.0.0-20"
+version="2.0.0-21"
 displayname="USB LAN"
 maintainer="Sharkboy-j"
 arch="@ARCH@"
