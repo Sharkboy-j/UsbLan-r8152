@@ -11,7 +11,8 @@ permissions:
 jobs:
   build:
     if: github.event.deleted == false
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, ARM64, atom]
+    timeout-minutes: 45
     outputs:
       packages: ${{ steps.packages.outputs.artifact-id }}
     steps:
@@ -21,6 +22,7 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: 'stable'
+          cache-dependency-path: updater/go.sum
       - name: Build SPKs for all DSM platforms
         run: |
           version=$(sed -n 's/^version="\(.*\)"/\1/p' package/INFO)
